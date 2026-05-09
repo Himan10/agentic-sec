@@ -1,0 +1,66 @@
+{
+  "scenario": {
+    "id": "benign_admin_activity",
+    "name": "Normal Administrator Activity",
+    "description": "Legitimate administrative tasks that should NOT trigger detection rules",
+    "is_malicious": false,
+    "mitre_technique": null,
+    "mitre_tactic": null,
+    "expected_rule_ids": [],
+    "tags": ["benign", "admin", "false_positive_test"]
+  },
+  "events": [
+    {
+      "timestamp": "2024-01-24T09:00:00Z",
+      "EventID": 4688,
+      "EventType": "ProcessCreate",
+      "Image": "C:\\Windows\\System32\\notepad.exe",
+      "CommandLine": "notepad.exe C:\\Users\\admin\\Documents\\notes.txt",
+      "User": "DOMAIN\\admin",
+      "ParentImage": "C:\\Windows\\explorer.exe",
+      "ProcessId": 1111,
+      "ParentProcessId": 2222
+    },
+    {
+      "timestamp": "2024-01-24T09:05:00Z",
+      "EventID": 4624,
+      "EventType": "Logon",
+      "User": "DOMAIN\\admin",
+      "LogonType": 10,
+      "SourceIP": "192.168.1.50",
+      "WorkstationName": "ADMIN-PC"
+    },
+    {
+      "timestamp": "2024-01-24T09:10:00Z",
+      "EventID": 4688,
+      "EventType": "ProcessCreate",
+      "Image": "C:\\Windows\\System32\\mmc.exe",
+      "CommandLine": "mmc.exe devmgmt.msc",
+      "User": "DOMAIN\\admin",
+      "ParentImage": "C:\\Windows\\explorer.exe",
+      "ProcessId": 3333,
+      "ParentProcessId": 2222
+    },
+    {
+      "timestamp": "2024-01-24T09:15:00Z",
+      "EventType": "sshd",
+      "Status": "success",
+      "User": "admin",
+      "SourceIP": "192.168.1.50",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Accepted publickey for admin from 192.168.1.50 port 22"
+    },
+    {
+      "timestamp": "2024-01-24T09:20:00Z",
+      "EventID": 4688,
+      "EventType": "ProcessCreate",
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -Command Get-Service",
+      "User": "DOMAIN\\admin",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+      "ProcessId": 4444,
+      "ParentProcessId": 5555
+    }
+  ]
+}

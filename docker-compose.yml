@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: angetic.sec-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist SQLite database
+      - ./data:/app/data
+      # Mount rules directory
+      - ./rules:/app/rules:ro
+      # Mount dataset directory
+      - ./dataset:/app/dataset:ro
+    environment:
+      - DATABASE_URL=sqlite:///./data/rules.db
+      - DEBUG=false
+      # LLM configuration (uncomment and set if using)
+      - LLM_ENDPOINT=https://test-key
+      - LLM_API_KEY=AIzaSyCyL06posy0BLZKeMkrz33pitUQa-2e7dk
+      - LLM_MODEL=gemini-3-flash-preview
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: angetic.sec-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  default:
+    name: angetic.sec-network

@@ -1,0 +1,74 @@
+{
+  "scenario": {
+    "id": "ssh_brute_force",
+    "name": "SSH Brute Force Attack",
+    "description": "Multiple failed SSH login attempts from a single source indicating a brute force attack",
+    "is_malicious": true,
+    "mitre_technique": "T1110",
+    "mitre_tactic": "Credential Access",
+    "expected_rule_ids": [],
+    "tags": ["brute_force", "ssh", "linux", "credential_access"]
+  },
+  "events": [
+    {
+      "timestamp": "2024-01-24T00:00:00Z",
+      "EventType": "sshd",
+      "Status": "failed",
+      "User": "admin",
+      "SourceIP": "192.168.1.100",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Failed password for admin from 192.168.1.100 port 22"
+    },
+    {
+      "timestamp": "2024-01-24T00:00:05Z",
+      "EventType": "sshd",
+      "Status": "failed",
+      "User": "root",
+      "SourceIP": "192.168.1.100",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Failed password for root from 192.168.1.100 port 22"
+    },
+    {
+      "timestamp": "2024-01-24T00:00:10Z",
+      "EventType": "sshd",
+      "Status": "failed",
+      "User": "ubuntu",
+      "SourceIP": "192.168.1.100",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Failed password for ubuntu from 192.168.1.100 port 22"
+    },
+    {
+      "timestamp": "2024-01-24T00:00:15Z",
+      "EventType": "sshd",
+      "Status": "failed",
+      "User": "test",
+      "SourceIP": "192.168.1.100",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Failed password for test from 192.168.1.100 port 22"
+    },
+    {
+      "timestamp": "2024-01-24T00:00:20Z",
+      "EventType": "sshd",
+      "Status": "failed",
+      "User": "admin",
+      "SourceIP": "192.168.1.100",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Failed password for admin from 192.168.1.100 port 22"
+    },
+    {
+      "timestamp": "2024-01-24T00:00:25Z",
+      "EventType": "sshd",
+      "Status": "success",
+      "User": "admin",
+      "SourceIP": "192.168.1.100",
+      "DestinationIP": "10.0.0.5",
+      "ProcessName": "sshd",
+      "Message": "Accepted password for admin from 192.168.1.100 port 22"
+    }
+  ]
+}
