@@ -1,104 +1,70 @@
-# Detection Rule Management Platform
+# Angetic.sec — Detection Rule Management Platform
 
-## Problem & Solution
+## Overview
 
-**The Challenge**: FinSecured, a mid-sized fintech SOC, manages 200+ detection rules across three SIEM platforms (Splunk SPL, Microsoft Sentinel KQL, Elastic Security) with a lean five-person team. Their pain points include: scattered rules in different formats, lack of centralized visibility, difficulty testing rules before deployment, and inability to track MITRE ATT&CK coverage.
+**Angetic.sec** is a full-stack SOC platform built to solve a real problem: security teams managing hundreds of detection rules across multiple SIEM platforms (Splunk SPL, Microsoft Sentinel KQL, Elastic Security) with no centralized visibility or tooling.
 
-**My Approach**: I chose to implement **Path A (Rule Inventory & Catalog System)** as the foundation, enhanced with **Path B (Rule Testing Framework)** and **Path C (Rule Format Converter)** to deliver a comprehensive solution. Rather than solving one problem in isolation, I built an integrated platform that addresses the core workflow: ingest → catalog → analyze → test → convert.
+The platform covers the full detection engineering workflow:
 
-**Why This Approach**: Modern SOCs need more than just a rule database—they need actionable intelligence. By combining inventory management with testing and conversion capabilities, detection-rules-platform enables SOC teams to not only organize their rules but also validate them against real data and standardize formats across platforms. The MITRE ATT&CK Navigator integration provides visual coverage gaps, helping teams prioritize rule development.
+**Ingest → Catalog → Analyze → Test → Convert → Review**
 
-## Key Features
+It ingests rules from multiple formats, catalogs them in a searchable database, classifies them using AI, detects duplicates, tests them against real log samples, and exposes an AI agent that SOC analysts can query in natural language.
 
-- **Multi-Format Rule Ingestion** - Parse from Sigma (YAML), Sentinel (KQL/YAML), and Elastic (TOML) formats
-- **Intelligent Catalog** - Searchable database with multiple filter options (severity, MITRE technique/tactic, format, tags, etc.)
-- **Rule Testing Framework** - Test rules against sample datasets with TP/FP/TN/FN metrics and performance analysis
-- **LLM-Powered Conversion** - Convert rules to Sigma format with validation and caching
-- **Duplicate Detection** - Identify overlapping rules using text similarity and logic analysis
-- **MITRE ATT&CK Coverage** - Visual heatmap with clickable techniques showing associated rules
-- **Rule Classification** - Atomic vs. Composite detection logic analysis
-- **SOC Comments** - Capture false positive reports, tuning notes, and feedback
+### Key Features
+
+| Feature | Description |
+|---|---|
+| Multi-Format Ingestion | Parse Sigma (YAML), Sentinel (KQL/YAML), and Elastic (TOML) rules |
+| Intelligent Catalog | Searchable database with filters: severity, MITRE technique/tactic, format, tags, author |
+| AI Agent (Chat) | Gemini-powered agent with 11 security tools, streaming SSE responses |
+| Rule Review Board | AI-generated review manifest: verdict, findings, suggested rewrite, test scenarios |
+| Rule Testing | Run Sigma rules against JSON event datasets, get TP/FP/TN/FN metrics |
+| Format Conversion | LLM-powered conversion of any rule to Sigma YAML with caching |
+| Duplicate Detection | TF-IDF similarity matching to surface overlapping rules |
+| MITRE ATT&CK Coverage | Heatmap with clickable techniques showing associated rules |
+| Rule Classification | Atomic vs. Composite detection logic analysis |
+| CloudTrail Analysis | Kill-chain reconstruction from AWS CloudTrail logs |
+| Intelligence Dashboards | IP reputation, CVE lookup, MITRE technique detail — rendered inline |
+
+---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Frontend                                │
-│                    React + TypeScript + Vite                    │
-│                      TailwindCSS for styling                    │
-│                                                                 │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐            │
-│  │  Rules   │ │ Analysis │ │ Testing  │ │Conversion│            │
-│  │  Page    │ │  Page    │ │  Page    │ │  Page    │            │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘            │
-└─────────────────────────┬───────────────────────────────────────┘
-                          │ HTTP/REST API
-                          ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                         Backend                                 │
-│                    FastAPI (Python 3.11+)                       │
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │                    API Routes                           │    │
-│  │  /rules  /analysis  /testing  /comments  /conversions   │    │
-│  └─────────────────────────────────────────────────────────┘    │
-│                          │                                      │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │                    Services                             │    │
-│  │  ClassificationService  DuplicateService  TestRunner    │    │
-│  └─────────────────────────────────────────────────────────┘    │
-│                          │                                      │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │                    Parsers                              │    │
-│  │  SigmaParser  SentinelParser  ElasticParser             │    │
-│  └─────────────────────────────────────────────────────────┘    │
-│                          │                                      │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │              LLM Integration (Optional)                 │    │
-│  │         Rule Conversion & Classification                │    │
-│  └─────────────────────────────────────────────────────────┘    │
-└─────────────────────────┬───────────────────────────────────────┘
-                          │
-                          ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                        Database                                 │
-│                     SQLite (SQLAlchemy)                         │
-│                                                                 │
-│  Tables: rules, rule_classifications, rule_comments,            │
-│          sigma_conversions                                      │
-└─────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────┐
+│                         Frontend                           │
+│               React 18 + TypeScript + Vite                 │
+│                    TailwindCSS styling                      │
+│                                                            │
+│  Agent │ Rules │ Analysis │ Testing │ Conversion │ Review  │
+└────────────────────────┬───────────────────────────────────┘
+                         │ HTTP / REST + SSE
+                         ▼
+┌────────────────────────────────────────────────────────────┐
+│                         Backend                            │
+│                  FastAPI  ·  Python 3.11+                  │
+│                                                            │
+│  API Routes: /rules /analysis /chat /review /testing       │
+│               /ingestion /dashboard /search                │
+│                                                            │
+│  Services: IngestionService · ClassificationService        │
+│            DuplicateService · ReviewService                │
+│            AgentService (Gemini) · CloudTrailService       │
+│                                                            │
+│  MCP Services: MITRE · ThreatIntel · CVE · SigmaHQ         │
+│                                                            │
+│  Parsers: SigmaParser · SentinelParser · ElasticParser     │
+└────────────────────────┬───────────────────────────────────┘
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────────┐
+│                       SQLite (SQLAlchemy)                  │
+│  rules · rule_classifications · rule_comments              │
+│  sigma_conversions                                         │
+└────────────────────────────────────────────────────────────┘
 ```
 
-### Architecture Overview
-
-**Three-Tier Web Application**: detection-rules-platform follows a clean separation of concerns with a React frontend, FastAPI backend and SQLite database.
-
-**Parser Layer**: The core ingestion pipeline uses a factory pattern with format-specific parsers (SigmaParser, SentinelParser, ElasticParser). Each parser handles the nuances of its format YAML vs TOML structure, different metadata fields, and varying MITRE ATT&CK representation. The `ParserFactory` automatically detects format based on file extension and structure, enabling seamless multi-format ingestion.
-
-**Service Layer**: Business logic is encapsulated in specialized services: `IngestionService` orchestrates the parsing and database operations, `ClassificationService` uses LLM to analyze rule complexity (atomic vs composite detection logic), `DuplicateService` implements TF-IDF similarity matching to identify overlapping rules, and `TestRunner` executes Sigma rules against JSON event datasets using the pySigma library.
-
-**Repository Pattern**: Database access is abstracted through `RuleRepository`, which provides clean interfaces for filtering, searching, and aggregating rules. This pattern makes it easy to swap SQLite for PostgreSQL in production while keeping business logic unchanged. The repository implements advanced filtering with 11 parameters, full-text search, and efficient MITRE ATT&CK coverage aggregation.
-
-**Caching Strategy**: LLM operations are expensive, so Sigma conversions and rule classifications are cached in dedicated tables (`sigma_conversions`, `rule_classifications`). Before calling the LLM, the system checks if a conversion/classification already exists based on rule content hash. This dramatically reduces API costs and latency in testing workflows.
-
-### Design Decisions & Trade-offs
-
-**SQLite over PostgreSQL**: I chose SQLite for simplicity and portability the entire database is a single file that works out-of-the-box without installation. This aligns with the assessment's "depth over breadth" philosophy.
-
-**LLM Integration for Rule Conversion**: Rather than building format-specific converters with hundreds of edge cases, I leverage an LLM to translate rules to Sigma format. The prompt includes format specifications and examples and the system validates the output YAML structure. Trade-off: Requires API access and has per-rule cost, but it handles complex logic better than regex-based converters. The caching layer mitigates repeated costs.
-
-**Monorepo with Separate Frontend/Backend**: Keeping both layers in one repository simplifies development and deployment while maintaining clear boundaries. The frontend proxy configuration (`vite.config.ts`) routes `/api` calls to the backend during development.
-
-**Testing Framework Design**: Instead of building a full SIEM emulator, I focused on Sigma rules (which have a Python executor) and provide a "bring your own events" model. Users supply JSON datasets (e.g., Windows event logs) and the system matches Sigma detection logic against them, reporting TP/FP/TN/FN metrics. This approach is pragmatic it validates detection logic without simulating entire SIEM backends. For KQL/SPL rules, they must first be converted to Sigma for testing.
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 18, TypeScript, Vite, TailwindCSS |
-| Backend | Python 3.11+, FastAPI, SQLAlchemy, Pydantic |
-| Database | SQLite |
-| LLM | OpenAI-compatible API (optional) |
+---
 
 ## Directory Structure
 
@@ -106,168 +72,106 @@
 detection-rules-platform/
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes/        # API endpoints
+│   │   ├── api/routes/        # API endpoint handlers
 │   │   ├── core/
 │   │   │   ├── parsers/       # Sigma, Sentinel, Elastic parsers
-│   │   │   └── services/      # Classification, duplicates, ingestion
-│   │   ├── db/                # Database models and repository
-│   │   ├── models/            # Pydantic models
-│   │   └── testing/           # Test runner, Sigma executor
-│   ├── test_data/             # Sample test scenarios
+│   │   │   └── services/      # Business logic & AI services
+│   │   │       └── mcp/       # MITRE, ThreatIntel, CVE, SigmaHQ
+│   │   ├── db/                # SQLAlchemy models and repository
+│   │   └── models/            # Pydantic schemas
 │   ├── requirements.txt
 │   └── .env.example
-│
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/             # React page components
 │   │   ├── components/        # Reusable UI components
-│   │   ├── api.ts             # API client functions
+│   │   ├── api.ts             # API client
 │   │   └── types.ts           # TypeScript interfaces
-│   ├── package.json
 │   └── vite.config.ts
-│
-├── rules/                     # Detection rules (gitignored)
-│   ├── detection-rules/       # Curated rules
-│   ├── sigma-rules/
-│   ├── elastic-security-rules/
-│   └── sentinel-kql-rules/
-│
-├── dataset/                   # Sample events for testing (gitignored)
-│   └── sample-events/
-│
-└── Changelog.md
+├── rules/                     # Detection rules (mount point)
+│   └── detection-rules/
+├── dataset/                   # Sample event datasets
+├── data/                      # SQLite database (persisted)
+└── docker-compose.yml
 ```
 
-## Setup Instructions
+---
 
-### Prerequisites
+## Gemini Integration
 
-- Python 3.11 or higher
-- Node.js 18 or higher
-- npm or yarn
+The platform uses **Google Gemini** as its AI backbone via the `google-generativeai` Python SDK. Gemini powers four distinct capabilities:
 
-### 1. Clone the Repository
+### 1. Conversational Agent (`/api/v1/chat`)
 
-```bash
-git clone <repository-url>
-cd cloned-repo
-```
+The `AgentService` implements a **function-calling agent** that streams responses over SSE. The agent has access to 11 security tools it can invoke autonomously:
 
-### 2. Backend Setup
+| Tool | What it does |
+|---|---|
+| `search_rules` | Query the rule library with filters |
+| `review_rule` | Generate a full AI review for a rule |
+| `get_coverage_gaps` | Show MITRE ATT&CK coverage heatmap |
+| `find_duplicate_rules` | Surface overlapping rules |
+| `get_statistics` | Library statistics |
+| `lookup_mitre_technique` | MITRE technique detail |
+| `check_ip_reputation` | IP threat intelligence |
+| `lookup_cve` | CVE/NVD data |
+| `search_community_rules` | Compare against SigmaHQ community rules |
+| `show_library_overview` | Executive summary dashboard |
+| `analyze_cloudtrail` | Kill-chain analysis from CloudTrail logs |
 
-```bash
-cd backend
+The agent emits typed SSE events: `thinking`, `text`, `tool_call`, `error`, `done`.
 
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+### 2. Rule Classification
 
-# Install dependencies
-pip install -r requirements.txt
+`ClassificationService` calls Gemini to determine whether a rule represents **atomic** detection logic (single event, single condition) or **composite** logic (correlation across multiple events/conditions). Results are cached in `rule_classifications` to avoid repeat LLM calls.
 
-# Configure environment
-cp .env.example .env
-# Edit .env with your settings (LLM API keys if using)
-```
+### 3. Rule Review Board (`/api/v1/review/{rule_id}`)
 
-### 3. Frontend Setup
+`ReviewService` uses Gemini to generate a structured review manifest containing:
+- Overall verdict (approve / needs work / reject)
+- Finding cards with severity and suggested fixes
+- A rewritten version of the rule
+- Test scenarios with expected outcomes
+- MITRE ATT&CK notes
+- Cross-reference against known duplicates
 
-```bash
-cd frontend
+### 4. Rule Format Conversion
 
-# Install dependencies
-npm install
-```
-
-### 4. Add Detection Rules (Optional)
-
-Place your detection rules in the `rules/` directory:
-
-```
-rules/
-├── sigma-rules/          # .yml files
-├── elastic-security-rules/ # .toml files
-└── sentinel-kql-rules/   # .yaml files
-```
-
-### 5. Start the Application
-
-**Terminal 1 - Backend:**
-```bash
-cd backend
-source venv/bin/activate
-uvicorn app.main:app --reload --port 8000
-```
-
-**Terminal 2 - Frontend:**
-```bash
-cd frontend
-npm run dev
-```
-
-### 6. Access the Application
-
-- **Frontend:** http://localhost:5173
-- **Backend API:** http://localhost:8000
-- **API Docs:** http://localhost:8000/docs
-
-## Docker Setup (Alternative)
-
-You can also run detection-rules-platform using Docker, which is the recommended method for production deployments.
-
-### Prerequisites
-
-- Docker 20.10+
-- Docker Compose 2.0+
-
-### Quick Start
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd detection-rules-platform
-
-# Create required directories (important for first-time setup)
-mkdir -p data
-
-# Build and start all services
-docker-compose up --build
-
-# Or run in detached mode (background)
-docker-compose up -d --build
-```
-
-> **Note**: The `data/` directory must exist before running Docker. If you get a "permission denied" error during mount, create it manually with `mkdir -p data`.    
-
-> **IMPORTANT:** The Atomic/Composite rules segregation on "Analysis" page might take some time to complete. It's better, if you encounter any "Failed to refresh connection" error, then refresh the page after a while.
-<img width="1752" height="982" alt="image" src="https://github.com/user-attachments/assets/5b8e0910-8fd8-455a-8b0a-2da17deeeb17" />
-
-> It's possible that background process is still going on for the classification part, this is due to large amount of time taken by LLM to complete the classification of entire rulesets available. 
-
-### Access Points
-
-| Service | URL |
-|---------|-----|
-| Frontend | http://localhost:80 |
-| Backend API | http://localhost:8000 |
-| API Documentation | http://localhost:8000/docs |
-
-### Docker Commands
-
-```bash
-# Start services
-docker-compose up -d
-
-# Stop services
-docker-compose down
-
-# Rebuild after code changes
-docker-compose up --build -d
-```
+`LLM-powered conversion` translates Sentinel KQL or Elastic TOML rules into Sigma YAML. Gemini receives the source rule, the target format specification, and examples, then returns valid YAML. Conversions are cached by content hash in `sigma_conversions`.
 
 ### Configuration
 
-Edit `docker-compose.yml` to configure:
+Gemini is configured via three environment variables:
+
+| Variable | Description | Example |
+|---|---|---|
+| `LLM_API_KEY` | Your Google AI Studio API key | `AIzaSy...` |
+| `LLM_MODEL` | Gemini model name | `gemini-1.5-flash` |
+| `LLM_ENDPOINT` | Optional custom endpoint | `https://...` |
+
+All Gemini features degrade gracefully — the platform works without an API key, but AI endpoints return errors for those specific features.
+
+---
+
+## Docker Installation
+
+Docker is the recommended way to run Angetic.sec. It starts both the backend and frontend with a single command.
+
+### Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) 20.10+
+- [Docker Compose](https://docs.docker.com/compose/install/) 2.0+
+
+### 1. Clone the repository
+
+```bash
+git clone <repository-url>
+cd detection-rules-platform
+```
+
+### 2. Configure environment variables
+
+Open `docker-compose.yml` and set your Gemini credentials in the backend `environment` block:
 
 ```yaml
 services:
@@ -275,192 +179,118 @@ services:
     environment:
       - DATABASE_URL=sqlite:///./data/rules.db
       - DEBUG=false
-      # Uncomment and set if using LLM features
-      # - LLM_ENDPOINT=your-endpoint
-      # - LLM_API_KEY=your-api-key
-      # - LLM_MODEL=your-model
+      - LLM_API_KEY=your-gemini-api-key-here
+      - LLM_MODEL=gemini-1.5-flash
+      # LLM_ENDPOINT is optional; omit for default Google AI endpoint
 ```
 
-## Environment Variables
+To get a Gemini API key, visit [Google AI Studio](https://aistudio.google.com/app/apikey).
 
-Create `backend/.env` with:
+### 3. Create the data directory
 
-```env
-# Database
-DATABASE_URL=sqlite:///./detection-rules-platform.db
-
-# LLM Configuration (optional - for rule conversion)
-LLM_ENDPOINT=https://api.openai.com/v1
-LLM_API_KEY=your-api-key
-LLM_MODEL=gpt-4o-mini
-
-# Rules directory
-RULES_DIR=../rules
-```
-
-## Usage Examples
-
-### 1. Ingest Rules from Directory
-
-**CLI Command**:
 ```bash
-# Ingest all rules from the rules/ directory
-curl -X POST http://localhost:8000/api/v1/ingestion/ingest \
-  -H "Content-Type: application/json" \
-  -d '{"directory": "../rules/detection-rules"}'
+mkdir -p data
 ```
 
-**Expected Output**:
-```json
-{
-  "total_files": 66,
-  "ingested": 64,
-  "failed": 0,
-  "skipped": 2,
-  "errors": []
-}
-```
+> The `data/` directory must exist before the first run so Docker can mount it for SQLite persistence. If you skip this step you may get a "permission denied" mount error.
 
-**Web UI**: Navigate to the **Ingestion** page, select a directory, and click "Ingest Rules".
+### 4. Build and start
 
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/3cdf446d-6bfd-43ed-99a7-1d1a435550c5" />
-
-
-### 2. Search & Filter Rules
-
-**Find all high-severity rules using technique T1059 (Command and Scripting Interpreter)**:
 ```bash
-curl "http://localhost:8000/api/v1/rules?severity=high&mitre_technique=T1059&limit=10"
+# Build images and start in the foreground
+docker-compose up --build
+
+# Or start in the background
+docker-compose up -d --build
 ```
 
-**Expected Output**:
-```json
-{
-  "items": [
-    {
-      "id": "sigma-linux-process_creation-base64_decode",
-      "title": "Base64 Encoded Command Line Execution",
-      "severity": "high",
-      "mitre_techniques": ["T1059", "T1027"],
-      "source_format": "sigma"
-    }
-  ],
-  "total": 23,
-  "skip": 0,
-  "limit": 10
-}
-```
+On first startup the backend will auto-ingest any rules found under `./rules/detection-rules/`.
 
-**Web UI**: Use the **Rules** page with filters for severity, MITRE technique, format, etc.
+### 5. Access the application
 
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/df891d22-de6b-4547-b8fc-dd3e326d2594" />
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:80 |
+| Backend API | http://localhost:8000 |
+| API Documentation | http://localhost:8000/docs |
 
+### Useful Docker commands
 
-### 3. Test a Rule Against Sample Events
-
-**API Call**:
 ```bash
-curl -X POST http://localhost:8000/api/v1/testing/run-single \
-  -H "Content-Type: application/json" \
-  -d '{
-    "rule_id": "sigma-linux-process_creation-base64_decode",
-    "dataset_name": "suspicious_commands.json"
-  }'
+# Stop all services
+docker-compose down
+
+# View logs
+docker-compose logs -f
+
+# Rebuild after code changes
+docker-compose up --build -d
+
+# Reset the database (delete and recreate)
+rm data/rules.db && docker-compose restart backend
 ```
 
-**Expected Output**:
-```json
-{
-  "rule_id": "sigma-linux-process_creation-base64_decode",
-  "dataset": "suspicious_commands.json",
-  "events_tested": 50,
-  "matched_events": 12,
-  "true_positives": 10,
-  "false_positives": 2,
-  "metrics": {
-    "precision": 0.83,
-    "recall": 0.91
-  }
-}
-```
+> **Note on the Analysis page**: The Atomic/Composite classification makes one LLM call per rule. For large rule sets this runs in the background and may take several minutes. If you see a "Failed to refresh connection" error, wait a moment and refresh the page.
 
-**Web UI**: Testing page → Select rule → Select dataset(s) → Run Test → View results with TP/FP/TN/FN breakdown.
+---
 
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/5e8b5224-a47d-48f7-bbf5-c403e610cbcd" />
+## Local Development Setup
 
+If you prefer to run without Docker:
 
-### 4. Convert Rule to Sigma Format
+### Backend
 
-**API Call**:
 ```bash
-curl -X POST http://localhost:8000/api/v1/testing/convert \
-  -H "Content-Type: application/json" \
-  -d '{
-    "rule_id": "elastic-windows-credential_access",
-    "target_format": "sigma"
-  }'
+cd backend
+
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+
+pip install -r requirements.txt
+
+cp .env.example .env
+# Edit .env — set LLM_API_KEY, LLM_MODEL
+
+uvicorn app.main:app --reload --port 8000
 ```
 
-**Expected Output**:
-```json
-{
-  "success": true,
-  "sigma_rule": "title: Credential Dumping Detection\nlogsource:\n  product: windows\n...",
-  "cached": false,
-  "conversion_time_ms": 2340
-}
-```
+### Frontend
 
-**Web UI**: Conversion page → Select rule → Click "Convert to Sigma" → View/download YAML.
-
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/fa149f77-4f29-4294-95c1-28d4e127dc4c" />
-
-
-### 5. View MITRE ATT&CK Coverage
-
-**API Call**:
 ```bash
-curl http://localhost:8000/api/v1/analytics/coverage
+cd frontend
+
+npm install
+npm run dev
 ```
 
-**Expected Output**:
-```json
-{
-  "techniques": {
-    "T1059": 45,
-    "T1027": 32,
-    "T1003": 28
-  },
-  "tactics": {
-    "Execution": 67,
-    "Defense Evasion": 54,
-    "Credential Access": 31
-  },
-  "summary": {
-    "total_techniques_covered": 87,
-    "total_rules": 200
-  }
-}
-```
+Access the frontend at http://localhost:5173. The Vite dev server proxies `/api` requests to the backend.
 
-**Web UI**: Dashboard → MITRE ATT&CK Navigator → Click on heatmap cell (e.g., T1059) → View associated rules in modal.
+---
 
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/d9303b5c-5ed2-4a06-94b9-14ca485d2fc9" />    
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/95d87090-06e8-4146-874e-dee0358fa985" />    
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/be9c3be5-1315-4588-b7fb-da68cdddd503" />    
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/47bb74c4-9dae-4969-adca-65356f153a14" />    
+## Environment Variables Reference
 
-### 6. Identify Duplicate Rules
+| Variable | Default | Description |
+|---|---|---|
+| `DEBUG` | `false` | Enable verbose logging |
+| `DATABASE_URL` | `sqlite:///./data/rules.db` | SQLAlchemy database URL |
+| `LLM_API_KEY` | — | Gemini API key (required for AI features) |
+| `LLM_MODEL` | `gemini-1.5-flash` | Gemini model to use |
+| `LLM_ENDPOINT` | — | Custom LLM endpoint (optional) |
 
-**API Call**:
-```bash
-curl "http://localhost:8000/api/v1/analysis/duplicates?threshold=0.85"
-```
+---
 
-**Web UI**: Analysis page → Duplicates tab → View grouped similar rules with similarity scores.
+## Tech Stack
 
-<img width="1756" height="864" alt="image" src="https://github.com/user-attachments/assets/3a59350b-75b1-4e8e-9a39-945616303eca" />
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, TypeScript, Vite, TailwindCSS |
+| Backend | Python 3.11+, FastAPI, SQLAlchemy, Pydantic |
+| Database | SQLite |
+| AI | Google Gemini (`google-generativeai`) |
+| Rule Execution | pySigma, pySigma-backend-splunk, pySigma-backend-elasticsearch |
+| Containerization | Docker, Docker Compose, nginx |
 
+---
 
 ## License
 
